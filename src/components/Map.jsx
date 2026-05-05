@@ -11,7 +11,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-// Custom Icons
 const createIcon = (color) => new L.Icon({
   iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
@@ -33,8 +32,8 @@ const FitBounds = ({ routeGeometry }) => {
   const map = useMap();
   useEffect(() => {
     if (routeGeometry && routeGeometry.length > 0) {
-      const bounds = routeGeometry.map(coord => [coord[1], coord[0]]);
-      map.fitBounds(bounds, { padding: [50, 50] });
+      // Backend now sends [lat, lng], so use directly
+      map.fitBounds(routeGeometry, { padding: [50, 50] });
     }
   }, [routeGeometry, map]);
   return null;
@@ -42,8 +41,6 @@ const FitBounds = ({ routeGeometry }) => {
 
 const Map = ({ routeGeometry, stops }) => {
   const center = [39.8283, -98.5795];
-
-  const polylinePositions = routeGeometry ? routeGeometry.map(coord => [coord[1], coord[0]]) : [];
 
   return (
     <div className="h-full w-full">
@@ -54,9 +51,10 @@ const Map = ({ routeGeometry, stops }) => {
         />
         
         {stops && stops.map((stop, index) => {
-          if (!stop.location || stop.location[0] === 0) return null;
+          if (!stop.location) return null;
+          // Position expects [lat, lng]
           return (
-            <Marker key={index} position={[stop.location[0], stop.location[1]]} icon={icons[stop.type] || icons['Start']}>
+            <Marker key={index} position={stop.location} icon={icons[stop.type] || icons['Start']}>
               <Popup>
                 <div className="font-bold">{stop.type}</div>
                 <div className="text-xs">{stop.name}</div>
@@ -65,8 +63,8 @@ const Map = ({ routeGeometry, stops }) => {
           );
         })}
 
-        {polylinePositions.length > 0 && (
-          <Polyline positions={polylinePositions} color="#2563eb" weight={5} opacity={0.6} />
+        {routeGeometry && routeGeometry.length > 0 && (
+          <Polyline positions={routeGeometry} color="#2563eb" weight={5} opacity={0.6} />
         )}
 
         <FitBounds routeGeometry={routeGeometry} />
